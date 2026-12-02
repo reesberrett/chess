@@ -4,10 +4,7 @@ import io.javalin.http.Context;
 import model.AuthData;
 import service.exceptions.DataAccessException;
 import service.exceptions.ServiceException;
-import service.requests.CreateGameRequest;
-import service.requests.JoinGameRequest;
-import service.requests.LoginRequest;
-import service.requests.RegisterRequest;
+import service.requests.*;
 import service.services.*;
 import com.google.gson.Gson;
 
@@ -27,7 +24,7 @@ public class ServerHandler {
         this.gson = new Gson();
     }
 
-    public void handleClear(Context c) throws DataAccessException, ServiceException {
+    public void handleClear(Context c) throws DataAccessException {
         clearService.clear();
         c.status(200).result("{}").contentType("application/json");
     }

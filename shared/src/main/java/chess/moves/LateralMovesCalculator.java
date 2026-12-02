@@ -8,7 +8,7 @@ import chess.*;
 public class LateralMovesCalculator extends MoveCalculator {
     private final int[][] directions;
 
-    //Takes in directional map for sliding pieces (rook, bishop, queen)
+    //Take in directional map for sliding pieces (rook, bishop, queen)
     public LateralMovesCalculator(int[][] directions) {
         this.directions = directions;
     }
@@ -18,7 +18,7 @@ public class LateralMovesCalculator extends MoveCalculator {
         Collection<ChessMove> moves = new ArrayList<>();
         ChessGame.TeamColor color = board.getPiece(myPosition).getTeamColor();
 
-        //Iterating through all possible direction paths
+        //Iterate through all possible direction paths
         for (int[] dir : directions) {
             int r = myPosition.getRow() + dir[0];
             int c = myPosition.getColumn() + dir[1];

@@ -41,7 +41,7 @@ public class GameService {
 
     public Map<String, Integer> createGame(String token, CreateGameRequest request) throws ServiceException, DataAccessException{
         verify(token);
-        //if game name of request is blank or doesnt exist, throw exception
+        //if game name of request is blank or does not exist, throw exception
         if (request == null || request.gameName() == null || request.gameName().isBlank()) {
             throw new BadRequestException("Error: bad request");
         }
