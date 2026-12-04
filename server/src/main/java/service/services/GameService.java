@@ -73,12 +73,12 @@ public class GameService {
         }
 
         if (color.equals("WHITE")) {
-            if (game.whiteUsername() != null) {
+            if (game.whiteUsername() != null && !game.whiteUsername().equals(auth.username())) {
                 throw new AlreadyTakenException("Error: already taken");
             }
             newWhite = auth.username();
         } else if (color.equals("BLACK")) {
-            if (game.blackUsername() != null) {
+            if (game.blackUsername() != null && !game.blackUsername().equals(auth.username())) {
                 throw new AlreadyTakenException("Error: already taken");
             }
             newBlack = auth.username();
