@@ -35,7 +35,7 @@ public class Server {
             userService = new UserService(userDAO, authDAO);
             gameService = new GameService(gameDAO, authDAO);
 
-            webSocketHandler = new WebSocketHandler();
+            webSocketHandler = new WebSocketHandler(authDAO, gameDAO);
         } catch (DataAccessException e) {
             throw new RuntimeException("Failed to initiate SQL DAOs: " + e.getMessage());
         }

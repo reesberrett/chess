@@ -1,53 +1,55 @@
 package server.websocket;
 
 import com.google.gson.Gson;
-import org.eclipse.jetty.websocket.api.Session;
+import io.javalin.websocket.WsContext;
 import websocket.messages.ServerMessage;
 
-import java.io.IOException;
-import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class ConnectionManager {
-    private final ConcurrentHashMap<Integer, Set<Session>> gameConnections = new ConcurrentHashMap<>();
+    // Maps gameID -> (sessionId -> WsContext)
+    private final ConcurrentHashMap<Integer, ConcurrentHashMap<String, WsContext>> gameConnections = new ConcurrentHashMap<>();
     private final Gson gson = new Gson();
 
-    public void add(int gameID, Session session) {
-        gameConnections.computeIfAbsent(gameID, k -> ConcurrentHashMap.newKeySet()).add(session);
+    public void add(int gameID, WsContext ctx) {
+        gameConnections.computeIfAbsent(gameID, k -> new ConcurrentHashMap<>())
+                .put(ctx.sessionId(), ctx);
     }
 
-    public void remove(int gameID, Session session) {
-        Set<Session> sessions = gameConnections.get(gameID);
+    public void remove(int gameID, WsContext ctx) {
+        var sessions = gameConnections.get(gameID);
         if (sessions != null) {
-            sessions.remove(session);
+            sessions.remove(ctx.sessionId());
         }
     }
 
-    public void removeSessionFromAll(Session session) {
-        for (Set<Session> sessions : gameConnections.values()) {
-            sessions.remove(session);
+    public void removeSessionFromAll(WsContext ctx) {
+        for (var sessions : gameConnections.values()) {
+            sessions.remove(ctx.sessionId());
         }
     }
 
-    public void sendToRoot(Session session, ServerMessage message) throws IOException {
-        if (session.isOpen()) {
-            session.getRemote().sendString(gson.toJson(message));
+    public void sendToRoot(WsContext ctx, ServerMessage message) {
+        if (ctx.session.isOpen()) {
+            ctx.send(gson.toJson(message));
         }
     }
 
-    public void broadcast(int gameID, Session excludeSession, ServerMessage message) throws IOException {
-        Set<Session> sessions = gameConnections.get(gameID);
+    public void broadcast(int gameID, WsContext excludeCtx, ServerMessage message) {
+        var sessions = gameConnections.get(gameID);
         if (sessions == null) return;
 
         String json = gson.toJson(message);
-        for (Session session : sessions) {
-            if (session.isOpen() && !session.equals(excludeSession)) {
-                session.getRemote().sendString(json);
+        String excludeId = (excludeCtx != null) ? excludeCtx.sessionId() : null;
+
+        for (WsContext ctx : sessions.values()) {
+            if (ctx.session.isOpen() && !ctx.sessionId().equals(excludeId)) {
+                ctx.send(json);
             }
         }
     }
 
-    public void broadcastAll(int gameID, ServerMessage message) throws IOException {
+    public void broadcastAll(int gameID, ServerMessage message) {
         broadcast(gameID, null, message);
     }
 }
