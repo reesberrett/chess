@@ -1,17 +1,23 @@
 package client;
 
 import chess.*;
+import java.util.Set;
 import static ui.EscapeSequences.*;
 
 public class BoardDrawer {
 
     public static void drawBoard(ChessBoard board, boolean whiteView) {
+        drawBoard(board, whiteView, null, null);
+    }
+
+    public static void drawBoard(ChessBoard board, boolean whiteView,
+                                 ChessPosition selectedSquare, Set<ChessPosition> highlightSquares) {
         StringBuilder out = new StringBuilder("\n");
         drawHeaders(out, whiteView);
 
         for (int i = 0; i < 8; i++) {
             int row = whiteView ? (8 - i) : (i + 1);
-            drawRow(out, board, row, whiteView);
+            drawRow(out, board, row, whiteView, selectedSquare, highlightSquares);
         }
 
         drawHeaders(out, whiteView);
@@ -30,15 +36,24 @@ public class BoardDrawer {
         out.append("   ").append(RESET_BG_COLOR).append("\n");
     }
 
-    private static void drawRow(StringBuilder out, ChessBoard board, int row, boolean whiteView) {
+    private static void drawRow(StringBuilder out, ChessBoard board, int row, boolean whiteView,
+                                ChessPosition selectedSquare, Set<ChessPosition> highlightSquares) {
         out.append(SET_BG_COLOR_LIGHT_GREY).append(SET_TEXT_COLOR_BLACK).append(" ").append(row).append(" ");
 
         for (int j = 0; j < 8; j++) {
             int col = whiteView ? (j + 1) : (8 - j);
+            ChessPosition currentPos = new ChessPosition(row, col);
             boolean isLightSquare = (row + col) % 2 != 0;
-            out.append(isLightSquare ? SET_BG_COLOR_WHITE : SET_BG_COLOR_DARK_GREEN);
 
-            ChessPiece piece = board.getPiece(new ChessPosition(row, col));
+            if (currentPos.equals(selectedSquare)) {
+                out.append(SET_BG_COLOR_YELLOW);
+            } else if (highlightSquares != null && highlightSquares.contains(currentPos)) {
+                out.append(isLightSquare ? SET_BG_COLOR_GREEN : SET_BG_COLOR_MAGENTA);
+            } else {
+                out.append(isLightSquare ? SET_BG_COLOR_WHITE : SET_BG_COLOR_DARK_GREEN);
+            }
+
+            ChessPiece piece = board.getPiece(currentPos);
             out.append(getPieceSymbol(piece));
         }
 

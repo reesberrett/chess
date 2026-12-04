@@ -4,7 +4,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
-import chess.ChessBoard;
+import chess.*;
 import model.GameData;
 
 public class PostLoginClient {
@@ -73,7 +73,8 @@ public class PostLoginClient {
             throw new ResponseException(400, "Team color must be WHITE or BLACK");
         }
         facade.joinGame(authToken, color, game.gameID());
-        drawInitialBoard(color.equals("WHITE"));
+        //drawInitialBoard(color.equals("WHITE"));
+        repl.enterGameplay(authToken, game.gameID(), color.equals("WHITE"));
         return String.format("Joined '%s' as %s.", game.gameName(), color);
     }
 
@@ -82,7 +83,8 @@ public class PostLoginClient {
             throw new ResponseException(400, "Expected: observe <ID>");
         }
         GameData game = getGameByListNumber(params[0]);
-        drawInitialBoard(true);
+        //drawInitialBoard(true);
+        repl.enterGameplay(authToken, game.gameID(), true);
         return String.format("Observing '%s'.", game.gameName());
     }
 
