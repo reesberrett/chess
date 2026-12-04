@@ -11,10 +11,12 @@ import java.util.*;
 public class ChessGame {
     private ChessBoard board = new ChessBoard();
     private TeamColor currentTurnColor;
+    private boolean gameOver;
 
     public ChessGame() {
-        board.resetBoard();
-        currentTurnColor = TeamColor.WHITE;
+        this.board.resetBoard();
+        this.currentTurnColor = TeamColor.WHITE;
+        this.gameOver = false;
     }
 
     /**
@@ -31,6 +33,14 @@ public class ChessGame {
      */
     public void setTeamTurn(TeamColor team) {
         currentTurnColor = team;
+    }
+
+    public void setGameOver(boolean gameOver) {
+        this.gameOver = gameOver;
+    }
+
+    public boolean gameOver() {
+        return this.gameOver;
     }
 
     @Override
