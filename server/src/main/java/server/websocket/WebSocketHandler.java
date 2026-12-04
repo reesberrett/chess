@@ -198,8 +198,12 @@ public class WebSocketHandler {
     }
 
     private ChessGame.TeamColor getPlayerColor(String username, GameData gameData) {
-        if (username.equals(gameData.whiteUsername())) return ChessGame.TeamColor.WHITE;
-        if (username.equals(gameData.blackUsername())) return ChessGame.TeamColor.BLACK;
+        if (username.equals(gameData.whiteUsername())) {
+            return ChessGame.TeamColor.WHITE;
+        }
+        if (username.equals(gameData.blackUsername())) {
+            return ChessGame.TeamColor.BLACK;
+        }
         return null;
     }
 }

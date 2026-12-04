@@ -110,12 +110,6 @@ public class PostLoginClient {
         return savedGames.get(index);
     }
 
-    private void drawInitialBoard(boolean whiteView) {
-        ChessBoard board = new ChessBoard();
-        board.resetBoard();
-        BoardDrawer.drawBoard(board, whiteView);
-    }
-
     public String help() {
         return """
                 Available commands:

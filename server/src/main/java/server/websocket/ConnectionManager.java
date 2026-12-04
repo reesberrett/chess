@@ -7,7 +7,7 @@ import websocket.messages.ServerMessage;
 import java.util.concurrent.ConcurrentHashMap;
 
 public class ConnectionManager {
-    // Maps gameID -> (sessionId -> WsContext)
+    //Maps gameID -> (sessionId -> WsContext)
     private final ConcurrentHashMap<Integer, ConcurrentHashMap<String, WsContext>> gameConnections = new ConcurrentHashMap<>();
     private final Gson gson = new Gson();
 
@@ -37,7 +37,9 @@ public class ConnectionManager {
 
     public void broadcast(int gameID, WsContext excludeCtx, ServerMessage message) {
         var sessions = gameConnections.get(gameID);
-        if (sessions == null) return;
+        if (sessions == null) {
+            return;
+        }
 
         String json = gson.toJson(message);
         String excludeId = (excludeCtx != null) ? excludeCtx.sessionId() : null;

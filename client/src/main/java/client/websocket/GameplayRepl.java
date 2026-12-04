@@ -1,7 +1,7 @@
 package client.websocket;
 
 import chess.*;
-import client.websocket.*;
+import client.BoardDrawer;
 import websocket.commands.*;
 import websocket.messages.*;
 
@@ -24,19 +24,96 @@ public class GameplayRepl implements ServerMessageObserver {
 
     @Override
     public void notify(ServerMessage message) {
-
+        System.out.println();
+        switch (message.getServerMessageType()) {
+            case LOAD_GAME -> {
+                LoadGameMessage loadMsg = (LoadGameMessage) message;
+                this.currentGame = loadMsg.getGame();
+                boolean whiteView = (perspective == ChessGame.TeamColor.WHITE);
+                BoardDrawer.drawBoard(currentGame.getBoard(), whiteView);
+            }
+            case NOTIFICATION -> System.out.println(((NotificationMessage) message).getMessage());
+            case ERROR -> System.out.println(((ErrorMessage) message).getErrorMessage());
+        }
+        System.out.print("\n[IN_GAME] >>> ");
     }
 
     public void run() {
+        Scanner scanner = new Scanner(System.in);
+        boolean inGame = true;
+        while (inGame) {
+            System.out.print("\n[IN_GAME] >>> ");
+            String line = scanner.nextLine().trim();
+            if (line.isEmpty()) continue;
 
+            String[] tokens = line.split("\\s+");
+            String cmd = tokens[0].toLowerCase();
+
+            try {
+                switch (cmd) {
+                    case "help" -> printHelp();
+                    case "redraw" -> {
+                        if (currentGame != null) {
+                            boolean whiteView = (perspective == ChessGame.TeamColor.WHITE);
+                            BoardDrawer.drawBoard(currentGame.getBoard(), whiteView);
+                        } else {
+                            System.out.println("No game loaded yet.");
+                        }
+                    }
+                    case "leave" -> {
+                        ws.sendCommand(new UserGameCommand(UserGameCommand.CommandType.LEAVE, authToken, gameID));
+                        ws.close();
+                        inGame = false;
+                    }
+                    case "resign" -> {
+                        System.out.print("Are you sure you want to resign? (yes/no): ");
+                        if (scanner.nextLine().trim().equalsIgnoreCase("yes")) {
+                            ws.sendCommand(new UserGameCommand(UserGameCommand.CommandType.RESIGN, authToken, gameID));
+                        } else {
+                            System.out.println("Resignation cancelled.");
+                        }
+                    }
+                    case "move" -> handleMoveInput(tokens);
+                    case "highlight" -> handleHighlightInput(tokens);
+                    default -> System.out.println("Unknown command. Type 'help' for available commands.");
+                }
+            } catch (Exception e) {
+                System.out.println("Error: " + e.getMessage());
+            }
+        }
     }
 
     private void handleMoveInput(String[] tokens) throws Exception {
+        if (tokens.length < 3 || tokens.length > 4) {
+            System.out.println("Usage: move <from> <to> [promotion: q/r/b/n]");
+            return;
+        }
+        ChessPosition start = parsePosition(tokens[1]);
+        ChessPosition end = parsePosition(tokens[2]);
+        ChessPiece.PieceType promo = (tokens.length == 4) ? parsePromotion(tokens[3]) : null;
 
+        ws.sendCommand(new MakeMoveCommand(authToken, gameID, new ChessMove(start, end, promo)));
     }
 
     private void handleHighlightInput(String[] tokens) {
-
+        if (tokens.length != 2) {
+            System.out.println("Usage: highlight <position>");
+            return;
+        }
+        if (currentGame == null) {
+            System.out.println("No game loaded yet.");
+            return;
+        }
+        ChessPosition pos = parsePosition(tokens[1]);
+        Collection<ChessMove> moves = currentGame.validMoves(pos);
+        Set<ChessPosition> destinations = new HashSet<>();
+        if (moves != null) {
+            for (ChessMove m : moves) {
+                destinations.add(m.getEndPosition());
+            }
+        }
+        boolean whiteView = (perspective == ChessGame.TeamColor.WHITE);
+        BoardDrawer.drawBoard(currentGame.getBoard(), whiteView, pos, destinations);
     }
 
     private ChessPosition parsePosition(String position) {
