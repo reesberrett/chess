@@ -1,15 +1,13 @@
 package server;
 
 import io.javalin.*;
-import io.javalin.http.Context;
-import java.util.Map;
 
 import dataaccess.*;
 import dataaccess.sql.*;
 import com.google.gson.Gson;
+import server.websocket.WebSocketHandler;
 import service.exceptions.DataAccessException;
 import service.exceptions.ServiceException;
-import service.requests.*;
 import service.services.*;
 
 public class Server {
@@ -25,6 +23,9 @@ public class Server {
         ClearService clearService;
         UserService userService;
         GameService gameService;
+
+        WebSocketHandler webSocketHandler;
+
         try {
             UserDAO userDAO = new SQLUserDAO();
             AuthDAO authDAO = new SQLAuthDAO();
@@ -33,11 +34,20 @@ public class Server {
             clearService = new ClearService(userDAO, authDAO, gameDAO);
             userService = new UserService(userDAO, authDAO);
             gameService = new GameService(gameDAO, authDAO);
+
+            webSocketHandler = new WebSocketHandler();
         } catch (DataAccessException e) {
             throw new RuntimeException("Failed to initiate SQL DAOs: " + e.getMessage());
         }
 
         ServerHandler handler = new ServerHandler(clearService, userService, gameService);
+
+        javalin.ws("/ws", ws -> {
+           ws.onConnect(webSocketHandler::onConnect);
+           ws.onMessage(webSocketHandler::onMessage);
+           ws.onClose(webSocketHandler::onClose);
+           ws.onError(webSocketHandler::onError);
+        });
 
         //route registration
         javalin.delete("/db", handler::handleClear);
