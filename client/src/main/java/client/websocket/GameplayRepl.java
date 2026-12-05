@@ -44,42 +44,52 @@ public class GameplayRepl implements ServerMessageObserver {
         while (inGame) {
             System.out.print("\n[IN_GAME] >>> ");
             String line = scanner.nextLine().trim();
-            if (line.isEmpty()) continue;
-
-            String[] tokens = line.split("\\s+");
-            String cmd = tokens[0].toLowerCase();
-
-            try {
-                switch (cmd) {
-                    case "help" -> printHelp();
-                    case "redraw" -> {
-                        if (currentGame != null) {
-                            boolean whiteView = (perspective == ChessGame.TeamColor.WHITE);
-                            BoardDrawer.drawBoard(currentGame.getBoard(), whiteView);
-                        } else {
-                            System.out.println("No game loaded yet.");
-                        }
-                    }
-                    case "leave" -> {
-                        ws.sendCommand(new UserGameCommand(UserGameCommand.CommandType.LEAVE, authToken, gameID));
-                        ws.close();
-                        inGame = false;
-                    }
-                    case "resign" -> {
-                        System.out.print("Are you sure you want to resign? (yes/no): ");
-                        if (scanner.nextLine().trim().equalsIgnoreCase("yes")) {
-                            ws.sendCommand(new UserGameCommand(UserGameCommand.CommandType.RESIGN, authToken, gameID));
-                        } else {
-                            System.out.println("Resignation cancelled.");
-                        }
-                    }
-                    case "move" -> handleMoveInput(tokens);
-                    case "highlight" -> handleHighlightInput(tokens);
-                    default -> System.out.println("Unknown command. Type 'help' for available commands.");
-                }
-            } catch (Exception e) {
-                System.out.println("Error: " + e.getMessage());
+            if (line.isEmpty()) {
+                continue;
             }
+            inGame = evalCommand(line, scanner);
+        }
+    }
+
+    private boolean evalCommand(String line, Scanner scanner) {
+        String[] tokens = line.split("\\s+");
+        String cmd = tokens[0].toLowerCase();
+
+        try {
+            switch (cmd) {
+                case "help" -> printHelp();
+                case "redraw" -> handleRedraw();
+                case "leave" -> {
+                    ws.sendCommand(new UserGameCommand(UserGameCommand.CommandType.LEAVE, authToken, gameID));
+                    ws.close();
+                    return false;
+                }
+                case "resign" -> handleResign(scanner);
+                case "move" -> handleMoveInput(tokens);
+                case "highlight" -> handleHighlightInput(tokens);
+                default -> System.out.println("Unknown command. Type 'help' for available commands.");
+            }
+        } catch (Exception e) {
+            System.out.println("Error: " + e.getMessage());
+        }
+        return true;
+    }
+
+    private void handleRedraw() {
+        if (currentGame != null) {
+            boolean whiteView = (perspective == ChessGame.TeamColor.WHITE);
+            BoardDrawer.drawBoard(currentGame.getBoard(), whiteView);
+        } else {
+            System.out.println("No game loaded yet.");
+        }
+    }
+
+    private void handleResign(Scanner scanner) throws Exception {
+        System.out.print("Are you sure you want to resign? (yes/no): ");
+        if (scanner.nextLine().trim().equalsIgnoreCase("yes")) {
+            ws.sendCommand(new UserGameCommand(UserGameCommand.CommandType.RESIGN, authToken, gameID));
+        } else {
+            System.out.println("Resignation cancelled.");
         }
     }
 
@@ -88,6 +98,9 @@ public class GameplayRepl implements ServerMessageObserver {
             System.out.println("Usage: move <from> <to> [promotion: q/r/b/n]");
             return;
         }
+
+        //case for castling O-O? O-O-O?
+
         ChessPosition start = parsePosition(tokens[1]);
         ChessPosition end = parsePosition(tokens[2]);
         ChessPiece.PieceType promo = (tokens.length == 4) ? parsePromotion(tokens[3]) : null;
